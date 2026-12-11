@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
             charCountSpan.textContent = '0';
             removePhotoBtn.click();
 
-            let secondsLeft = 5;
+            let secondsLeft = 3;
             countdownNum.textContent = secondsLeft;
             showScreen('success');
 
