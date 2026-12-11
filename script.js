@@ -293,13 +293,12 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSendRemark.textContent = 'Отправить';
         }
     });
-          // 12. Встроенный просмотр PDF через PDF.js + свайп-галерея на весь экран
+            // 12. Встроенный просмотр PDF через PDF.js + свайп-галерея со свободным зумом и панорамированием
     const resourceItems = document.querySelectorAll('.resource-item');
     const pdfPagesContainer = document.getElementById('pdf-pages-container');
     const pdfViewerTitle = document.getElementById('pdf-viewer-title');
     const backFromPdfBtn = document.getElementById('back-from-pdf');
 
-    // Элементы полноэкранной свайп-галереи
     const pdfLightbox = document.getElementById('pdf-lightbox');
     const lightboxTrack = document.getElementById('lightbox-track');
     const lightboxCounter = document.getElementById('lightbox-counter');
@@ -333,15 +332,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Открытие свайп-галереи на выбранной странице (индекс с 0)
+    // Сброс масштаба всех страниц при перелистывании
+    function resetAllSlidesZoom() {
+        lightboxTrack.querySelectorAll('.lightbox-slide').forEach((s) => {
+            if (s._resetZoom) s._resetZoom();
+        });
+        lightboxTrack.style.overflowX = 'auto';
+    }
+
     function openLightboxAtPage(pageIndex) {
+        resetAllSlidesZoom();
         pdfLightbox.classList.remove('hidden');
         const slideWidth = lightboxTrack.clientWidth;
         lightboxTrack.scrollTo({ left: slideWidth * pageIndex, behavior: 'instant' });
         lightboxCounter.textContent = (pageIndex + 1) + ' / ' + totalPdfPages;
     }
 
-    // Обновляем счётчик страниц при свайпе пальцем
     lightboxTrack.addEventListener('scroll', () => {
         const slideWidth = lightboxTrack.clientWidth;
         if (slideWidth > 0) {
@@ -351,14 +357,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     lightboxPrevBtn.addEventListener('click', () => {
+        resetAllSlidesZoom();
         lightboxTrack.scrollBy({ left: -lightboxTrack.clientWidth, behavior: 'smooth' });
     });
 
     lightboxNextBtn.addEventListener('click', () => {
+        resetAllSlidesZoom();
         lightboxTrack.scrollBy({ left: lightboxTrack.clientWidth, behavior: 'smooth' });
     });
 
     closeLightboxBtn.addEventListener('click', () => {
+        resetAllSlidesZoom();
         pdfLightbox.classList.add('hidden');
     });
 
@@ -376,7 +385,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 totalPdfPages = pdf.numPages;
                 pdfPagesContainer.innerHTML = '';
 
-                // На iPhone ставим масштаб 1.6 (чтобы Safari не вылетал от нехватки памяти), на остальных — 2.5
                 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
                 const renderScale = isIOS ? 1.6 : 2.5;
 
@@ -391,14 +399,82 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     await page.render({ canvasContext: context, viewport: viewport }).promise;
 
-                    // Создаём слайд для полноэкранного свайпа
                     const pageImgUrl = canvas.toDataURL('image/jpeg', 0.9);
                     const slide = document.createElement('div');
                     slide.className = 'lightbox-slide';
                     slide.innerHTML = `<img src="${pageImgUrl}" alt="Страница ${pageNum}">`;
                     lightboxTrack.appendChild(slide);
 
-                    // Клик по превью открывает галерею сразу на этой странице
+                    // Управление зумом (щипок 2 пальцами + двойной тап) и сдвигом увеличенной схемы
+                    const slideImg = slide.querySelector('img');
+                    let scale = 1, posX = 0, posY = 0;
+                    let startDist = 0, baseScale = 1;
+                    let isPanning = false, startX = 0, startY = 0;
+                    let lastTap = 0;
+
+                    function applyTransform(smooth) {
+                        slideImg.style.transition = smooth ? 'transform 0.18s ease-out' : 'none';
+                        slideImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+                        lightboxTrack.style.overflowX = scale > 1.05 ? 'hidden' : 'auto';
+                    }
+
+                    slide._resetZoom = () => {
+                        scale = 1; posX = 0; posY = 0;
+                        applyTransform(false);
+                    };
+
+                    slide.addEventListener('touchstart', (e) => {
+                        if (e.touches.length === 2) {
+                            isPanning = false;
+                            baseScale = scale;
+                            startDist = Math.hypot(
+                                e.touches[0].pageX - e.touches[1].pageX,
+                                e.touches[0].pageY - e.touches[1].pageY
+                            );
+                        } else if (e.touches.length === 1) {
+                            const now = Date.now();
+                            if (now - lastTap < 300) {
+                                if (scale > 1.05) {
+                                    scale = 1; posX = 0; posY = 0;
+                                } else {
+                                    scale = 2.5; posX = 0; posY = 0;
+                                }
+                                applyTransform(true);
+                            } else if (scale > 1.05) {
+                                isPanning = true;
+                                startX = e.touches[0].pageX - posX;
+                                startY = e.touches[0].pageY - posY;
+                            }
+                            lastTap = now;
+                        }
+                    }, { passive: true });
+
+                    slide.addEventListener('touchmove', (e) => {
+                        if (e.touches.length === 2 && startDist > 0) {
+                            const newDist = Math.hypot(
+                                e.touches[0].pageX - e.touches[1].pageX,
+                                e.touches[0].pageY - e.touches[1].pageY
+                            );
+                            scale = Math.min(Math.max(1, baseScale * (newDist / startDist)), 4);
+                            if (scale === 1) { posX = 0; posY = 0; }
+                            applyTransform(false);
+                        } else if (e.touches.length === 1 && isPanning && scale > 1.05) {
+                            posX = e.touches[0].pageX - startX;
+                            posY = e.touches[0].pageY - startY;
+                            applyTransform(false);
+                        }
+                    }, { passive: true });
+
+                    slide.addEventListener('touchend', (e) => {
+                        if (e.touches.length < 2) {
+                            isPanning = false;
+                            if (scale <= 1.05) {
+                                scale = 1; posX = 0; posY = 0;
+                                applyTransform(true);
+                            }
+                        }
+                    });
+
                     const pageIdx = pageNum - 1;
                     canvas.addEventListener('click', () => {
                         openLightboxAtPage(pageIdx);
@@ -417,6 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lightboxTrack.innerHTML = '';
         showScreen('resources');
     });
+
 
     // 13. Восстановление последнего открытого экрана при обновлении страницы
 if (localStorage.getItem('isLoggedIn') === 'true') {
