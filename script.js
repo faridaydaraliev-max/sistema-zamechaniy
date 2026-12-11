@@ -30,9 +30,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const defectScreenTitle = document.getElementById('defect-screen-title');
     const backFromResourcesBtn = document.getElementById('back-from-resources');
 
-    // Переменные для таблицы Excel (1-й и 2-й столбцы)
+    // Переменные для таблицы и ссылка на Google Apps Script
     let selectedInstallation = '';
     let selectedGpa = '';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwY8uRlysWn0jyYKjTv0miIC-6ANj3ayFkJDfvu7VWCoF2LpMaPLqMqOfppZwtUpnrf-g/exec';
 
     // 4. Функция переключения экранов
     function showScreen(screenName) {
@@ -120,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showScreen('main');
     });
 
-    // 8. Выбор линии G1-32 ... G4-32 (1-й столбец Excel)
+    // 8. Выбор линии G1-32 ... G4-32 (1-й столбец таблицы)
     const groupButtons = document.querySelectorAll('.group-btn');
 
     groupButtons.forEach((btn) => {
@@ -135,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showScreen('fixation');
     });
 
-    // 9. Выбор агрегата ГПА 1 ... ГПА 3 (2-й столбец Excel)
+    // 9. Выбор агрегата ГПА 1 ... ГПА 3 (2-й столбец таблицы)
     const gpaButtons = document.querySelectorAll('.gpa-btn');
 
     gpaButtons.forEach((btn) => {
@@ -175,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showScreen('photo');
     });
 
-    // 11. Загрузка фото без сервера и кнопка "Отправить"
+    // 11. Загрузка фото (со сжатием) и отправка в Google Таблицу
     const photoInput = document.getElementById('photo-input');
     const photoDropzone = document.getElementById('photo-dropzone');
     const photoPlaceholder = document.getElementById('photo-placeholder');
@@ -185,8 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSendRemark = document.getElementById('btn-send-remark');
     const countdownNum = document.getElementById('countdown-num');
 
-    let selectedPhotoData = ''; 
-    let allRemarks = [];        
+    let selectedPhotoData = '';
 
     photoDropzone.addEventListener('click', (e) => {
         if (e.target !== removePhotoBtn) {
@@ -194,17 +194,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Сжимаем фото до 1200px по ширине перед отправкой
     photoInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
         const reader = new FileReader();
         reader.onload = (event) => {
-            selectedPhotoData = event.target.result;
-            photoPreview.src = selectedPhotoData;
-            photoPreview.classList.remove('hidden');
-            removePhotoBtn.classList.remove('hidden');
-            photoPlaceholder.classList.add('hidden');
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxWidth = 1200;
+                const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                selectedPhotoData = canvas.toDataURL('image/jpeg', 0.8);
+                photoPreview.src = selectedPhotoData;
+                photoPreview.classList.remove('hidden');
+                removePhotoBtn.classList.remove('hidden');
+                photoPlaceholder.classList.add('hidden');
+            };
+            img.src = event.target.result;
         };
         reader.readAsDataURL(file);
     });
@@ -223,36 +237,25 @@ document.addEventListener('DOMContentLoaded', () => {
         showScreen('defect');
     });
 
-    btnSendRemark.addEventListener('click', () => {
-        const newRecord = {
+    btnSendRemark.addEventListener('click', async () => {
+        btnSendRemark.disabled = true;
+        btnSendRemark.textContent = 'Отправка...';
+
+        const payload = {
             date: new Date().toLocaleString('ru-RU'),
             installation: selectedInstallation,
             gpa: selectedGpa,
             defect: enteredDefectText,
-            hasPhoto: selectedPhotoData ? 'Да' : 'Нет',
             photo: selectedPhotoData
         };
 
-        allRemarks.push(newRecord);
+        try {
+            await fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
 
-        // Очищаем форму
-        defectTextInput.value = '';
-        charCountSpan.textContent = '0';
-        removePhotoBtn.click();
-
-        // Показываем экран успеха и запускаем таймер 5 -> 4 -> 3 -> 2 -> 1
-        let secondsLeft = 5;
-        countdownNum.textContent = secondsLeft;
-        showScreen('success');
-
-        const timer = setInterval(() => {
-            secondsLeft -= 1;
-            if (secondsLeft > 0) {
-                countdownNum.textContent = secondsLeft;
-            } else {
-                clearInterval(timer);
-                showScreen('main');
-            }
-        }, 1000);
-    });
-});
+            // Очищаем форму
+            defectTextInput.value = '';
