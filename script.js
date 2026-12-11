@@ -261,3 +261,4 @@ document.addEventListener('DOMContentLoaded', () => {
             removePhotoBtn.click();
 
             let secondsLeft = 5;
+                });
