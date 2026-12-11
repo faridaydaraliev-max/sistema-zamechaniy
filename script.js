@@ -261,4 +261,24 @@ document.addEventListener('DOMContentLoaded', () => {
             removePhotoBtn.click();
 
             let secondsLeft = 5;
-                });
+            countdownNum.textContent = secondsLeft;
+            showScreen('success');
+
+            const timer = setInterval(() => {
+                secondsLeft -= 1;
+                if (secondsLeft > 0) {
+                    countdownNum.textContent = secondsLeft;
+                } else {
+                    clearInterval(timer);
+                    showScreen('main');
+                }
+            }, 1000);
+
+        } catch (err) {
+            alert('Ошибка соединения. Проверьте интернет и попробуйте снова.');
+        } finally {
+            btnSendRemark.disabled = false;
+            btnSendRemark.textContent = 'Отправить';
+        }
+    });
+});
