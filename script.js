@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const photoScreen = document.getElementById('photo-screen');
     const successScreen = document.getElementById('success-screen');
     const resourcesScreen = document.getElementById('resources-screen');
+    const pdfViewerScreen = document.getElementById('pdf-viewer-screen');
 
     // 2. Находим элементы формы входа
     const loginForm = document.getElementById('login-form');
@@ -62,7 +63,9 @@ document.addEventListener('DOMContentLoaded', () => {
             resourcesScreen.classList.remove('hidden');
         } else {
             loginScreen.classList.remove('hidden');
-        }
+        
+        } else if (screenName === 'pdf-viewer') {
+    pdfViewerScreen.classList.remove('hidden');
     }
 
     // 5. Глазок: показать или скрыть пароль
@@ -281,4 +284,49 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSendRemark.textContent = 'Отправить';
         }
     });
+        // 12. Встроенный просмотр PDF через PDF.js без скачивания
+    const resourceItems = document.querySelectorAll('.resource-item');
+    const pdfPagesContainer = document.getElementById('pdf-pages-container');
+    const pdfViewerTitle = document.getElementById('pdf-viewer-title');
+    const backFromPdfBtn = document.getElementById('back-from-pdf');
+
+    if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+    }
+
+    resourceItems.forEach((item) => {
+        item.addEventListener('click', async () => {
+            const fileUrl = item.dataset.file;
+            pdfViewerTitle.textContent = item.dataset.title;
+            pdfPagesContainer.innerHTML = '<div class="pdf-loading">Загрузка схемы...</div>';
+            showScreen('pdf-viewer');
+
+            try {
+                const pdf = await pdfjsLib.getDocument(encodeURI(fileUrl)).promise;
+                pdfPagesContainer.innerHTML = '';
+
+                // Отрисовываем каждую страницу PDF в высоком разрешении (scale 2.0 для чётких схем)
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 2.0 });
+
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({ canvasContext: context, viewport: viewport }).promise;
+                    pdfPagesContainer.appendChild(canvas);
+                }
+            } catch (err) {
+                pdfPagesContainer.innerHTML = '<div class="pdf-loading">Не удалось открыть документ</div>';
+            }
+        });
+    });
+
+    backFromPdfBtn.addEventListener('click', () => {
+        pdfPagesContainer.innerHTML = '';
+        showScreen('resources');
+    });
+
 });

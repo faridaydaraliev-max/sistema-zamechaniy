@@ -1,3 +1,6 @@
+    <!-- Библиотека PDF.js для просмотра схем прямо в приложении без скачивания -->
+<script src="https://cloudflare.com"></script>
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -203,8 +206,7 @@
                 <p class="section-label">Документация и схемы</p>
 
                 <div class="resources-list">
-                    <!-- Документ 1: P&ID G-32.pdf -->
-                    <a href="Resourse/P&ID G-32.pdf" target="_blank" class="resource-item">
+                    <button type="button" class="resource-item" data-file="Resourse/P&ID G-32.pdf" data-title="P&ID G-32">
                         <div class="resource-icon">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -218,10 +220,9 @@
                             <span class="resource-meta">PDF • Схема</span>
                         </div>
                         <span class="resource-arrow">›</span>
-                    </a>
+                    </button>
 
-                    <!-- Документ 2: Технологическая схема ДКС.pdf -->
-                    <a href="Resourse/Технологическая схема ДКС.pdf" target="_blank" class="resource-item">
+                    <button type="button" class="resource-item" data-file="Resourse/Технологическая схема ДКС.pdf" data-title="Технологическая схема ДКС">
                         <div class="resource-icon">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -235,10 +236,24 @@
                             <span class="resource-meta">PDF • Схема</span>
                         </div>
                         <span class="resource-arrow">›</span>
-                    </a>
+                    </button>
                 </div>
             </div>
         </section>
+
+        <!-- ЭКРАН 9: ВСТРОЕННЫЙ ПРОСМОТРЩИК PDF -->
+        <section id="pdf-viewer-screen" class="screen hidden">
+            <header class="ios-navbar">
+                <button type="button" id="back-from-pdf" class="ios-text-btn">← Назад</button>
+                <h2 id="pdf-viewer-title">Документ</h2>
+                <div style="width: 60px;"></div>
+            </header>
+
+            <div id="pdf-pages-container" class="pdf-pages-container">
+                <!-- Сюда PDF.js отрисует страницы документа -->
+            </div>
+        </section>
+
 
         <script src="script.js"></script>
 </body>
