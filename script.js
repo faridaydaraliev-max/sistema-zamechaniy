@@ -284,14 +284,35 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSendRemark.textContent = 'Отправить';
         }
     });
-        // 12. Встроенный просмотр PDF через PDF.js без скачивания
+       // 12. Встроенный просмотр PDF через PDF.js с кэшированием в память телефона
     const resourceItems = document.querySelectorAll('.resource-item');
     const pdfPagesContainer = document.getElementById('pdf-pages-container');
     const pdfViewerTitle = document.getElementById('pdf-viewer-title');
     const backFromPdfBtn = document.getElementById('back-from-pdf');
 
-      if (window.pdfjsLib) {
+    if (window.pdfjsLib) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.' + 'com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Функция получения PDF: сначала ищет в памяти телефона, если нет — качает и запоминает
+    async function getCachedPdfBuffer(url) {
+        const encodedUrl = encodeURI(url);
+
+        if ('caches' in window) {
+            const cache = await caches.open('dks-pdf-cache-v1');
+            let cachedResponse = await cache.match(encodedUrl);
+
+            if (!cachedResponse) {
+                const networkResponse = await fetch(encodedUrl);
+                if (!networkResponse.ok) throw new Error('Файл не найден');
+                await cache.put(encodedUrl, networkResponse.clone());
+                cachedResponse = networkResponse;
+            }
+            return await cachedResponse.arrayBuffer();
+        } else {
+            const response = await fetch(encodedUrl);
+            return await response.arrayBuffer();
+        }
     }
 
     resourceItems.forEach((item) => {
@@ -302,13 +323,14 @@ document.addEventListener('DOMContentLoaded', () => {
             showScreen('pdf-viewer');
 
             try {
-                const pdf = await pdfjsLib.getDocument(encodeURI(fileUrl)).promise;
+                const pdfData = await getCachedPdfBuffer(fileUrl);
+                const pdf = await pdfjsLib.getDocument({ data: pdfData }).promise;
                 pdfPagesContainer.innerHTML = '';
 
-                // Отрисовываем каждую страницу PDF в высоком разрешении (scale 2.0 для чётких схем)
+                // Отрисовываем каждую страницу PDF в высоком разрешении (scale 3.0)
                 for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                     const page = await pdf.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: 2.0 });
+                    const viewport = page.getViewport({ scale: 3.0 });
 
                     const canvas = document.createElement('canvas');
                     const context = canvas.getContext('2d');
@@ -316,6 +338,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     canvas.height = viewport.height;
 
                     await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+                    // Клик по схеме открывает её в новой вкладке для свободного приближения пальцами
+                    canvas.addEventListener('click', () => {
+                        canvas.toBlob((blob) => {
+                            const blobUrl = URL.createObjectURL(blob);
+                            window.open(blobUrl, '_blank');
+                        }, 'image/png');
+                    });
+
                     pdfPagesContainer.appendChild(canvas);
                 }
             } catch (err) {
@@ -328,5 +359,6 @@ document.addEventListener('DOMContentLoaded', () => {
         pdfPagesContainer.innerHTML = '';
         showScreen('resources');
     });
+
 
 });
