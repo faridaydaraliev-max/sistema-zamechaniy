@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwY8uRlysWn0jyYKjTv0miIC-6ANj3ayFkJDfvu7VWCoF2LpMaPLqMqOfppZwtUpnrf-g/exec';
 
     // 4. Функция переключения экранов
-    function showScreen(screenName) {
+   function showScreen(screenName) {
         loginScreen.classList.add('hidden');
         mainScreen.classList.add('hidden');
         fixationScreen.classList.add('hidden');
@@ -46,8 +46,8 @@ document.addEventListener('DOMContentLoaded', () => {
         photoScreen.classList.add('hidden');
         successScreen.classList.add('hidden');
         resourcesScreen.classList.add('hidden');
-
-        if (screenName === 'main') {
+        pdfViewerScreen.classList.add('hidden');
+ if (screenName === 'main') {
             mainScreen.classList.remove('hidden');
         } else if (screenName === 'fixation') {
             fixationScreen.classList.remove('hidden');
@@ -61,11 +61,11 @@ document.addEventListener('DOMContentLoaded', () => {
             successScreen.classList.remove('hidden');
         } else if (screenName === 'resources') {
             resourcesScreen.classList.remove('hidden');
+        } else if (screenName === 'pdf-viewer') {
+            pdfViewerScreen.classList.remove('hidden');
         } else {
             loginScreen.classList.remove('hidden');
-        
-        } else if (screenName === 'pdf-viewer') {
-    pdfViewerScreen.classList.remove('hidden');
+        }
     }
 
     // 5. Глазок: показать или скрыть пароль
@@ -290,8 +290,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pdfViewerTitle = document.getElementById('pdf-viewer-title');
     const backFromPdfBtn = document.getElementById('back-from-pdf');
 
-    if (window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.' + 'com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
     resourceItems.forEach((item) => {
