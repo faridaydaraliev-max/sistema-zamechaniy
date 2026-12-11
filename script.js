@@ -37,7 +37,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwY8uRlysWn0jyYKjTv0miIC-6ANj3ayFkJDfvu7VWCoF2LpMaPLqMqOfppZwtUpnrf-g/exec';
 
     // 4. Функция переключения экранов
-   function showScreen(screenName) {
+       function showScreen(screenName) {
+        if (screenName !== 'login' && screenName !== 'success' && screenName !== 'pdf-viewer') {
+            localStorage.setItem('activeScreen', screenName);
+        }
         loginScreen.classList.add('hidden');
         mainScreen.classList.add('hidden');
         fixationScreen.classList.add('hidden');
@@ -107,9 +110,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
    // 7. Навигация по меню
     logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('isLoggedIn');
-        showScreen('login');
-    });
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('activeScreen');
+    localStorage.removeItem('savedInstallation');
+    localStorage.removeItem('savedGpa');
+    showScreen('login');
+});
 
     btnFixation.addEventListener('click', () => {
         showScreen('fixation');
@@ -132,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     groupButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-            selectedInstallation = btn.dataset.value;
+            selectedInstallation = btn.dataset.value; localStorage.setItem('savedInstallation', selectedInstallation);
             remarkScreenTitle.textContent = selectedInstallation;
             showScreen('remark');
         });
@@ -147,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     gpaButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-            selectedGpa = btn.dataset.value;
+            selectedGpa = btn.dataset.value;localStorage.setItem('savedGpa', selectedGpa);
             defectScreenTitle.textContent = selectedInstallation + '  ' + selectedGpa;
             showScreen('defect');
         });
@@ -362,9 +368,21 @@ document.addEventListener('DOMContentLoaded', () => {
         pdfPagesContainer.innerHTML = '';
         showScreen('resources');
     });
-    // 13. Проверка при загрузке: если оператор уже входил — сразу открываем меню
+    // 13. Восстановление последнего открытого экрана при обновлении страницы
 if (localStorage.getItem('isLoggedIn') === 'true') {
-    showScreen('main');
+    selectedInstallation = localStorage.getItem('savedInstallation') || '';
+    selectedGpa = localStorage.getItem('savedGpa') || '';
+
+    if (selectedInstallation) {
+        remarkScreenTitle.textContent = selectedInstallation;
+    }
+    if (selectedInstallation && selectedGpa) {
+        defectScreenTitle.textContent = selectedInstallation + '  ' + selectedGpa;
+    }
+
+    const savedScreen = localStorage.getItem('activeScreen') || 'main';
+    showScreen(savedScreen);
 }
+
 
 });
