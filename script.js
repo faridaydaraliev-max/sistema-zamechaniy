@@ -87,9 +87,11 @@ document.addEventListener('DOMContentLoaded', () => {
         spinner.classList.remove('hidden');
 
         setTimeout(() => {
-            if (login === '1' && pass === '1') {
-                showScreen('main');
-                loginForm.reset();
+              if (login === '1' && pass === '1') {
+             localStorage.setItem('isLoggedIn', 'true');
+             showScreen('main');
+             loginForm.reset();
+         
             } else {
                 errorMessage.classList.remove('hidden');
                 loginForm.classList.remove('shake');
@@ -103,8 +105,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 400);
     });
 
-    // 7. Навигация по меню
+   // 7. Навигация по меню
     logoutBtn.addEventListener('click', () => {
+        localStorage.removeItem('isLoggedIn');
         showScreen('login');
     });
 
@@ -359,6 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
         pdfPagesContainer.innerHTML = '';
         showScreen('resources');
     });
-
+    // 13. Проверка при загрузке: если оператор уже входил — сразу открываем меню
+if (localStorage.getItem('isLoggedIn') === 'true') {
+    showScreen('main');
+}
 
 });
