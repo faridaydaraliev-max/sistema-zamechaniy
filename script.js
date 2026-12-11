@@ -259,3 +259,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Очищаем форму
             defectTextInput.value = '';
+            charCountSpan.textContent = '0';
+            removePhotoBtn.click();
+
+            // Запускаем экран успеха и таймер 5 -> 4 -> 3 -> 2 -> 1
+            let secondsLeft = 5;
+            countdownNum.textContent = secondsLeft;
+            showScreen('success');
+
+            const timer = setInterval(() => {
+                secondsLeft -= 1;
+                if (secondsLeft > 0) {
+                    countdownNum.textContent = secondsLeft;
+                } else {
+                    clearInterval(timer);
+                    showScreen('main');
+                }
+            }, 1000);
+
+        } catch (err) {
+            alert('Ошибка соединения. Проверьте интернет и попробуйте снова.');
+        } finally {
+            btnSendRemark.disabled = false;
+            btnSendRemark.textContent = 'Отправить';
+        }
+    });
+});
