@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const encodedUrl = encodeURI(url);
 
         if ('caches' in window) {
-            const cache = await caches.open('dks-pdf-cache-v1');
+            const cache = await caches.open('dks-pdf-cache-v2');
             let cachedResponse = await cache.match(encodedUrl);
 
             if (!cachedResponse) {
