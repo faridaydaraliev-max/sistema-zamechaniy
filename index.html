@@ -259,5 +259,19 @@
 
 
         <script src="script.js?v=5"></script>
+        <!-- МОДАЛЬНОЕ ОКНО ПОЛНОЭКРАННОГО ПРОСМОТРА СТРАНИЦ PDF СО СВАЙПОМ -->
+        <div id="pdf-lightbox" class="pdf-lightbox hidden">
+            <div class="lightbox-header">
+                <span id="lightbox-counter">1 / 1</span>
+                <button type="button" id="close-lightbox-btn" class="lightbox-close-btn">✕ Закрыть</button>
+            </div>
+
+            <div id="lightbox-track" class="lightbox-track">
+                <!-- Сюда скрипт положит все страницы документа для свайпа -->
+            </div>
+
+            <button type="button" id="lightbox-prev" class="lightbox-nav prev" aria-label="Предыдущая">‹</button>
+            <button type="button" id="lightbox-next" class="lightbox-nav next" aria-label="Следующая">›</button>
+        </div>
 </body>
 </html>

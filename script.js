@@ -293,17 +293,26 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSendRemark.textContent = 'Отправить';
         }
     });
-       // 12. Встроенный просмотр PDF через PDF.js с кэшированием в память телефона
+          // 12. Встроенный просмотр PDF через PDF.js + свайп-галерея на весь экран
     const resourceItems = document.querySelectorAll('.resource-item');
     const pdfPagesContainer = document.getElementById('pdf-pages-container');
     const pdfViewerTitle = document.getElementById('pdf-viewer-title');
     const backFromPdfBtn = document.getElementById('back-from-pdf');
 
+    // Элементы полноэкранной свайп-галереи
+    const pdfLightbox = document.getElementById('pdf-lightbox');
+    const lightboxTrack = document.getElementById('lightbox-track');
+    const lightboxCounter = document.getElementById('lightbox-counter');
+    const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+    const lightboxPrevBtn = document.getElementById('lightbox-prev');
+    const lightboxNextBtn = document.getElementById('lightbox-next');
+
+    let totalPdfPages = 0;
+
     if (window.pdfjsLib) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.' + 'com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Функция получения PDF: сначала ищет в памяти телефона, если нет — качает и запоминает
     async function getCachedPdfBuffer(url) {
         const encodedUrl = encodeURI(url);
 
@@ -324,22 +333,56 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Открытие свайп-галереи на выбранной странице (индекс с 0)
+    function openLightboxAtPage(pageIndex) {
+        pdfLightbox.classList.remove('hidden');
+        const slideWidth = lightboxTrack.clientWidth;
+        lightboxTrack.scrollTo({ left: slideWidth * pageIndex, behavior: 'instant' });
+        lightboxCounter.textContent = (pageIndex + 1) + ' / ' + totalPdfPages;
+    }
+
+    // Обновляем счётчик страниц при свайпе пальцем
+    lightboxTrack.addEventListener('scroll', () => {
+        const slideWidth = lightboxTrack.clientWidth;
+        if (slideWidth > 0) {
+            const currentIndex = Math.round(lightboxTrack.scrollLeft / slideWidth);
+            lightboxCounter.textContent = (currentIndex + 1) + ' / ' + totalPdfPages;
+        }
+    });
+
+    lightboxPrevBtn.addEventListener('click', () => {
+        lightboxTrack.scrollBy({ left: -lightboxTrack.clientWidth, behavior: 'smooth' });
+    });
+
+    lightboxNextBtn.addEventListener('click', () => {
+        lightboxTrack.scrollBy({ left: lightboxTrack.clientWidth, behavior: 'smooth' });
+    });
+
+    closeLightboxBtn.addEventListener('click', () => {
+        pdfLightbox.classList.add('hidden');
+    });
+
     resourceItems.forEach((item) => {
         item.addEventListener('click', async () => {
             const fileUrl = item.dataset.file;
             pdfViewerTitle.textContent = item.dataset.title;
             pdfPagesContainer.innerHTML = '<div class="pdf-loading">Загрузка схемы...</div>';
+            lightboxTrack.innerHTML = '';
             showScreen('pdf-viewer');
 
             try {
                 const pdfData = await getCachedPdfBuffer(fileUrl);
                 const pdf = await pdfjsLib.getDocument({ data: pdfData }).promise;
+                totalPdfPages = pdf.numPages;
                 pdfPagesContainer.innerHTML = '';
 
-                // Отрисовываем каждую страницу PDF в высоком разрешении (scale 3.0)
+                // На iPhone ставим масштаб 1.6 (чтобы Safari не вылетал от нехватки памяти), на остальных — 2.5
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+                const renderScale = isIOS ? 1.6 : 2.5;
+
                 for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                     const page = await pdf.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: 3.0 });
+                    const viewport = page.getViewport({ scale: renderScale });
 
                     const canvas = document.createElement('canvas');
                     const context = canvas.getContext('2d');
@@ -348,12 +391,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     await page.render({ canvasContext: context, viewport: viewport }).promise;
 
-                    // Клик по схеме открывает её в новой вкладке для свободного приближения пальцами
+                    // Создаём слайд для полноэкранного свайпа
+                    const pageImgUrl = canvas.toDataURL('image/jpeg', 0.9);
+                    const slide = document.createElement('div');
+                    slide.className = 'lightbox-slide';
+                    slide.innerHTML = `<img src="${pageImgUrl}" alt="Страница ${pageNum}">`;
+                    lightboxTrack.appendChild(slide);
+
+                    // Клик по превью открывает галерею сразу на этой странице
+                    const pageIdx = pageNum - 1;
                     canvas.addEventListener('click', () => {
-                        canvas.toBlob((blob) => {
-                            const blobUrl = URL.createObjectURL(blob);
-                            window.open(blobUrl, '_blank');
-                        }, 'image/png');
+                        openLightboxAtPage(pageIdx);
                     });
 
                     pdfPagesContainer.appendChild(canvas);
@@ -366,8 +414,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     backFromPdfBtn.addEventListener('click', () => {
         pdfPagesContainer.innerHTML = '';
+        lightboxTrack.innerHTML = '';
         showScreen('resources');
     });
+
     // 13. Восстановление последнего открытого экрана при обновлении страницы
 if (localStorage.getItem('isLoggedIn') === 'true') {
     selectedInstallation = localStorage.getItem('savedInstallation') || '';
