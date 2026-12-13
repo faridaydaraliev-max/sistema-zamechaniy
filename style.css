@@ -58,6 +58,10 @@ body {
     animation: fadeIn 0.25s ease-out;
 }
 
+.hidden {
+    display: none !important;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;
@@ -65,6 +69,7 @@ body {
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
 }
+
 
 /* Шапка экрана входа */
 .login-header {
