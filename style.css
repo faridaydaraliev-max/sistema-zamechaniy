@@ -31,13 +31,15 @@ body {
 }
 
 .app-container {
-    width: 100%;
+   width: 100%;
     max-width: 430px;
     min-height: 100dvh;
     background-color: var(--ios-bg);
     position: relative;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
+}
 }
 
 .screen {
