@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Находим все экраны в HTML
+     // 1. Находим все экраны в HTML
     const loginScreen = document.getElementById('login-screen');
     const mainScreen = document.getElementById('main-screen');
     const fixationScreen = document.getElementById('fixation-screen');
@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const successScreen = document.getElementById('success-screen');
     const resourcesScreen = document.getElementById('resources-screen');
     const pdfViewerScreen = document.getElementById('pdf-viewer-screen');
+    const busScreen = document.getElementById('bus-screen'); // <-- ДОБАВИТЬ ЭТУ СТРОКУ
 
     // 2. Находим элементы формы входа
     const loginForm = document.getElementById('login-form');
@@ -36,8 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedGpa = '';
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwY8uRlysWn0jyYKjTv0miIC-6ANj3ayFkJDfvu7VWCoF2LpMaPLqMqOfppZwtUpnrf-g/exec';
 
-    // 4. Функция переключения экранов
-       function showScreen(screenName) {
+      // 4. Функция переключения экранов
+    function showScreen(screenName) {
         if (screenName !== 'login' && screenName !== 'success' && screenName !== 'pdf-viewer') {
             localStorage.setItem('activeScreen', screenName);
         }
@@ -50,7 +51,9 @@ document.addEventListener('DOMContentLoaded', () => {
         successScreen.classList.add('hidden');
         resourcesScreen.classList.add('hidden');
         pdfViewerScreen.classList.add('hidden');
- if (screenName === 'main') {
+        if (busScreen) busScreen.classList.add('hidden');
+
+        if (screenName === 'main') {
             mainScreen.classList.remove('hidden');
         } else if (screenName === 'fixation') {
             fixationScreen.classList.remove('hidden');
@@ -66,10 +69,12 @@ document.addEventListener('DOMContentLoaded', () => {
             resourcesScreen.classList.remove('hidden');
         } else if (screenName === 'pdf-viewer') {
             pdfViewerScreen.classList.remove('hidden');
+        } else if (screenName === 'bus' && busScreen) {
+            busScreen.classList.remove('hidden');
         } else {
             loginScreen.classList.remove('hidden');
         }
-    }
+    } // <-- ЭТОЙ СКОБКИ НЕ ХВАТАЛО
 
     // 5. Глазок: показать или скрыть пароль
     togglePasswordBtn.addEventListener('click', () => {
@@ -495,21 +500,320 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
+      // === РАЗДЕЛ АВТОБУС (МАРШРУТ № 9) ===
+    const btnBus = document.getElementById('btn-bus');
+    const backFromBusBtn = document.getElementById('back-from-bus');
+    const busFromSelect = document.getElementById('bus-from');
+    const busToSelect = document.getElementById('bus-to');
+    const busDaySelect = document.getElementById('bus-day');
+    const swapStopsBtn = document.getElementById('swap-stops-btn');
+    const busResults = document.getElementById('bus-results');
+
+    const busTrips = [
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 3.2', time: '08:15' },
+            { name: 'Офис Краколье', time: '08:40' },
+            { name: 'ВЗиС 2.2', time: '08:55' }
+        ]},
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '09:15' },
+            { name: 'ТОЗХ', time: '09:23' },
+            { name: 'Офис Лимак', time: '09:32' },
+            { name: 'ВЗиС 1.2', time: '09:40' },
+            { name: 'Офис Краколье', time: '09:43' },
+            { name: 'ВЗиС 1.2', time: '09:46' },
+            { name: 'Офис Лимак', time: '09:54' },
+            { name: 'ТОЗХ', time: '10:03' },
+            { name: 'ВЗиС 2.2', time: '10:11' }
+        ]},
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '10:30' },
+            { name: 'ТОЗХ', time: '10:38' },
+            { name: 'Офис Лимак', time: '10:47' },
+            { name: 'ВЗиС 1.2', time: '10:55' },
+            { name: 'Офис Краколье', time: '10:58' },
+            { name: 'ВЗиС 1.2', time: '11:01' },
+            { name: 'Офис Лимак', time: '11:09' },
+            { name: 'ТОЗХ', time: '11:18' },
+            { name: 'ВЗиС 2.2', time: '11:26' }
+        ]},
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '11:40' },
+            { name: 'ТОЗХ', time: '11:48' },
+            { name: 'Офис Лимак', time: '11:57' },
+            { name: 'ВЗиС 1.2', time: '12:05' },
+            { name: 'Офис Краколье', time: '12:08' },
+            { name: 'ВЗиС 1.2', time: '12:11' },
+            { name: 'Офис Лимак', time: '12:19' },
+            { name: 'ТОЗХ', time: '12:28' },
+            { name: 'ВЗиС 2.2', time: '12:36' }
+        ]},
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '13:50' },
+            { name: 'ТОЗХ', time: '13:58' },
+            { name: 'Офис Лимак', time: '14:07' },
+            { name: 'ВЗиС 1.2', time: '14:15' },
+            { name: 'Офис Краколье', time: '14:18' },
+            { name: 'ВЗиС 1.2', time: '14:21' },
+            { name: 'Офис Лимак', time: '14:29' },
+            { name: 'ТОЗХ', time: '14:38' },
+            { name: 'ВЗиС 2.2', time: '14:46' }
+        ]},
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '15:00' },
+            { name: 'ТОЗХ', time: '15:08' },
+            { name: 'Офис Лимак', time: '15:17' },
+            { name: 'ВЗиС 1.2', time: '15:25' },
+            { name: 'Офис Краколье', time: '15:28' },
+            { name: 'ВЗиС 1.2', time: '15:31' },
+            { name: 'Офис Лимак', time: '15:39' },
+            { name: 'ТОЗХ', time: '15:48' },
+            { name: 'ВЗиС 2.2', time: '15:56' }
+        ]},
+        { days: ['mon_thu', 'fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '16:10' },
+            { name: 'ТОЗХ', time: '16:18' },
+            { name: 'Офис Лимак', time: '16:27' },
+            { name: 'ВЗиС 1.2', time: '16:35' },
+            { name: 'Офис Краколье', time: '16:38' },
+            { name: 'ВЗиС 1.2', time: '16:41' },
+            { name: 'Офис Лимак', time: '16:49' },
+            { name: 'ТОЗХ', time: '16:58' },
+            { name: 'ВЗиС 2.2', time: '17:06' }
+        ]},
+        { days: ['mon_thu'], stops: [
+            { name: 'ВЗиС 2.2', time: '18:05' },
+            { name: 'Офис Краколье', time: '18:20' },
+            { name: 'ВЗиС 3.2', time: '18:45' }
+        ]},
+        { days: ['fri'], stops: [
+            { name: 'ВЗиС 2.2', time: '16:50' },
+            { name: 'Офис Краколье', time: '17:05' }
+        ]}
+    ];
+
+    const uniqueStops = ['ВЗиС 2.2', 'ТОЗХ', 'Офис Лимак', 'ВЗиС 1.2', 'Офис Краколье', 'ВЗиС 3.2'];
+
+    if (busFromSelect && busToSelect) {
+        uniqueStops.forEach((stop) => {
+            busFromSelect.add(new Option(stop, stop));
+            busToSelect.add(new Option(stop, stop));
+        });
+        busFromSelect.value = 'ВЗиС 2.2';
+        busToSelect.value = 'Офис Краколье';
+
+        if (new Date().getDay() === 5 && busDaySelect) {
+            busDaySelect.value = 'fri';
+        }
+    }
+
+    function timeToMinutes(t) {
+        const [h, m] = t.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    function renderBusSchedule() {
+        if (!busFromSelect || !busToSelect || !busResults) return;
+        const from = busFromSelect.value;
+        const to = busToSelect.value;
+        const day = busDaySelect.value;
+
+        if (from === to) {
+            busResults.innerHTML = '<div class="bus-empty">Выберите разные точки отправления и прибытия</div>';
+            return;
+        }
+
+        const now = new Date();
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        const matches = [];
+
+        busTrips.forEach((trip) => {
+            if (!trip.days.includes(day)) return;
+
+            for (let i = 0; i < trip.stops.length; i++) {
+                if (trip.stops[i].name !== from) continue;
+                for (let j = i + 1; j < trip.stops.length; j++) {
+                    if (trip.stops[j].name === to) {
+                        const depMin = timeToMinutes(trip.stops[i].time);
+                        const arrMin = timeToMinutes(trip.stops[j].time);
+                        matches.push({
+                            dep: trip.stops[i].time,
+                            arr: trip.stops[j].time,
+                            depMin,
+                            duration: arrMin - depMin
+                        });
+                        break;
+                    }
+                }
+            }
+        });
+
+        matches.sort((a, b) => a.depMin - b.depMin);
+
+        if (matches.length === 0) {
+            busResults.innerHTML = '<div class="bus-empty">Прямых рейсов между этими точками в выбранный день нет</div>';
+            return;
+        }
+
+        let nextFound = false;
+        busResults.innerHTML = matches.map((item) => {
+            const isNext = !nextFound && item.depMin >= nowMinutes;
+            if (isNext) nextFound = true;
+
+            return `
+                <div class="trip-card ${isNext ? 'next-trip' : ''}">
+                    ${isNext ? '<span class="trip-badge">Ближайший рейс</span>' : ''}
+                    <div class="trip-times">
+                        <div class="time-block">
+                            <span class="time-big">${item.dep}</span>
+                            <span class="time-caption">Отправление</span>
+                        </div>
+                        <span class="trip-duration">${item.duration} мин</span>
+                        <div class="time-block" style="text-align: right;">
+                            <span class="time-big">${item.arr}</span>
+                            <span class="time-caption">Прибытие</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    if (btnBus) {
+        btnBus.addEventListener('click', () => {
+            showScreen('bus');
+            renderBusSchedule();
+        });
+    }
+
+    if (backFromBusBtn) {
+        backFromBusBtn.addEventListener('click', () => {
+            showScreen('main');
+        });
+    }
+
+    if (swapStopsBtn) {
+        swapStopsBtn.addEventListener('click', () => {
+            const temp = busFromSelect.value;
+            busFromSelect.value = busToSelect.value;
+            busToSelect.value = temp;
+            renderBusSchedule();
+        });
+    }
+
+    if (busFromSelect) busFromSelect.addEventListener('change', renderBusSchedule);
+    if (busToSelect) busToSelect.addEventListener('change', renderBusSchedule);
+    if (busDaySelect) busDaySelect.addEventListener('change', renderBusSchedule);
+
+      // === КРАСИВЫЕ КАСТОМНЫЕ ВЫПАДАЮЩИЕ СПИСКИ (iOS STYLE) ===
+    function initCustomSelects() {
+        const selects = [busFromSelect, busToSelect, busDaySelect].filter(Boolean);
+
+        selects.forEach((select) => {
+            select.classList.add('hidden');
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'custom-dropdown';
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'dropdown-trigger';
+            trigger.innerHTML = `
+                <span class="dropdown-value"></span>
+                <svg class="dropdown-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            `;
+
+            const menu = document.createElement('div');
+            menu.className = 'dropdown-menu hidden';
+
+            wrapper.appendChild(trigger);
+            wrapper.appendChild(menu);
+            select.parentNode.appendChild(wrapper);
+
+            function syncUI() {
+                const currentOption = select.options[select.selectedIndex];
+                if (currentOption) {
+                    trigger.querySelector('.dropdown-value').textContent = currentOption.text;
+                }
+
+                menu.innerHTML = '';
+                Array.from(select.options).forEach((opt) => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'dropdown-option' + (opt.value === select.value ? ' selected' : '');
+                    item.textContent = opt.text;
+
+                    item.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        select.value = opt.value;
+                        select.dispatchEvent(new Event('change'));
+                        wrapper.classList.remove('open');
+                        menu.classList.add('hidden');
+                    });
+
+                    menu.appendChild(item);
+                });
+            }
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = !menu.classList.contains('hidden');
+
+                // Закрываем все открытые списки
+                document.querySelectorAll('.custom-dropdown').forEach((d) => {
+                    d.classList.remove('open');
+                    d.querySelector('.dropdown-menu').classList.add('hidden');
+                });
+
+                if (!isOpen) {
+                    syncUI();
+                    wrapper.classList.add('open');
+                    menu.classList.remove('hidden');
+                }
+            });
+
+            select.addEventListener('change', syncUI);
+            select._syncCustomUI = syncUI;
+            syncUI();
+        });
+
+        // Закрывать выпадающий список при клике в любое пустое место экрана
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.custom-dropdown').forEach((d) => {
+                d.classList.remove('open');
+                d.querySelector('.dropdown-menu').classList.add('hidden');
+            });
+        });
+    }
+
+    initCustomSelects();
+
+    // Обновляем красивый текст при нажатии на кнопку "Поменять местами"
+    if (swapStopsBtn) {
+        swapStopsBtn.addEventListener('click', () => {
+            if (busFromSelect._syncCustomUI) busFromSelect._syncCustomUI();
+            if (busToSelect._syncCustomUI) busToSelect._syncCustomUI();
+        });
+    }
+
     // 13. Восстановление последнего открытого экрана при обновлении страницы
-if (localStorage.getItem('isLoggedIn') === 'true') {
-    selectedInstallation = localStorage.getItem('savedInstallation') || '';
-    selectedGpa = localStorage.getItem('savedGpa') || '';
+    if (localStorage.getItem('isLoggedIn') === 'true') {
+        selectedInstallation = localStorage.getItem('savedInstallation') || '';
+        selectedGpa = localStorage.getItem('savedGpa') || '';
 
-    if (selectedInstallation) {
-        remarkScreenTitle.textContent = selectedInstallation;
+        if (selectedInstallation) {
+            remarkScreenTitle.textContent = selectedInstallation;
+        }
+        if (selectedInstallation && selectedGpa) {
+            defectScreenTitle.textContent = selectedInstallation + '  ' + selectedGpa;
+        }
+
+        const savedScreen = localStorage.getItem('activeScreen') || 'main';
+        showScreen(savedScreen);
+        if (savedScreen === 'bus') {
+            renderBusSchedule();
+        }
     }
-    if (selectedInstallation && selectedGpa) {
-        defectScreenTitle.textContent = selectedInstallation + '  ' + selectedGpa;
-    }
-
-    const savedScreen = localStorage.getItem('activeScreen') || 'main';
-    showScreen(savedScreen);
-}
-
-
 });
