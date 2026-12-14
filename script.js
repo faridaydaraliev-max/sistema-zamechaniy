@@ -599,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
             busFromSelect.add(new Option(stop, stop));
             busToSelect.add(new Option(stop, stop));
         });
-        busFromSelect.value = 'ВЗиС 2.2';
+        busFromSelect.value = 'ТОЗХ';
         busToSelect.value = 'Офис Краколье';
 
         if (new Date().getDay() === 5 && busDaySelect) {
